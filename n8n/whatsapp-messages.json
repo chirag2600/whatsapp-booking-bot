@@ -1,0 +1,362 @@
+{
+  "id": "WaBookingMsgs01",
+  "name": "WhatsApp booking bot: messages",
+  "nodes": [
+    {
+      "id": "hook-get",
+      "name": "Meta verification",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b6a3c1d2-7e4f-4b8a-9c0d-1e2f3a4b5c6d",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "hook-post",
+      "name": "WhatsApp message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "c7b4d2e3-8f5a-4c9b-8d1e-2f3a4b5c6d7e",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "ack",
+      "name": "Tell Meta we got it",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        110,
+        330
+      ],
+      "notes": "Answers Meta with 200 at once, so it doesn't retry. The reply is worked out after this.",
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        110
+      ],
+      "notes": "Edit these three values once. botUrl is where the booking bot service runs.",
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "botUrl",
+              "value": "http://bot:3000",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "graphBaseUrl",
+              "value": "https://graph.facebook.com",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "graphVersion",
+              "value": "v26.0",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "is-verify",
+      "name": "Is it Meta's check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        110
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.query?.['hub.mode'] ?? '' }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "verify",
+      "name": "Check verify token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.botUrl }}/api/verify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "hub.mode",
+              "value": "={{ $json.query['hub.mode'] }}"
+            },
+            {
+              "name": "hub.verify_token",
+              "value": "={{ $json.query['hub.verify_token'] }}"
+            },
+            {
+              "name": "hub.challenge",
+              "value": "={{ $json.query['hub.challenge'] }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "bookingBotApiKey",
+          "name": "Booking bot API key"
+        }
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Answer Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.ok ? $json.challenge : 'forbidden' }}",
+        "options": {
+          "responseCode": "={{ $json.ok ? 200 : 403 }}"
+        }
+      }
+    },
+    {
+      "id": "inbound",
+      "name": "Ask the booking bot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.botUrl }}/api/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "bookingBotApiKey",
+          "name": "Booking bot API key"
+        }
+      }
+    },
+    {
+      "id": "split",
+      "name": "One item per reply",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {}
+      }
+    },
+    {
+      "id": "send",
+      "name": "Send on WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        220
+      ],
+      "notes": "Sends one message through the WhatsApp Cloud API. Items go one at a time so replies arrive in order.",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.graphBaseUrl }}/{{ $('Settings').first().json.graphVersion }}/{{ $json.phoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "whatsappCloudToken",
+          "name": "WhatsApp Cloud API token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Meta verification": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp message": {
+      "main": [
+        [
+          {
+            "node": "Tell Meta we got it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell Meta we got it": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Is it Meta's check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it Meta's check?": {
+      "main": [
+        [
+          {
+            "node": "Check verify token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the booking bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check verify token": {
+      "main": [
+        [
+          {
+            "node": "Answer Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the booking bot": {
+      "main": [
+        [
+          {
+            "node": "One item per reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per reply": {
+      "main": [
+        [
+          {
+            "node": "Send on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

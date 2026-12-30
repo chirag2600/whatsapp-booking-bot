@@ -1,0 +1,40 @@
+{
+  "id": "gym",
+  "kind": "gym",
+  "name": "FitZone Demo Gym",
+  "phoneNumberId": "",
+  "ownerPhone": "",
+  "utcOffset": "+05:30",
+  "address": { "en": "2nd floor, Sample Tower, Sadar, Nagpur (sample address)", "hi": "दूसरी मंज़िल, सैंपल टावर, सदर, नागपुर (सैंपल पता)" },
+  "mapsUrl": "https://maps.google.com/?q=Sadar+Nagpur",
+  "hoursText": { "en": "Mon to Sat: 6 AM to 10 PM\nSunday: 7 AM to 11 AM", "hi": "सोम से शनि: सुबह 6 से रात 10\nरविवार: सुबह 7 से 11" },
+  "openingHours": {
+    "mon": [["06:00", "22:00"]], "tue": [["06:00", "22:00"]], "wed": [["06:00", "22:00"]], "thu": [["06:00", "22:00"]],
+    "fri": [["06:00", "22:00"]], "sat": [["06:00", "22:00"]], "sun": [["07:00", "11:00"]]
+  },
+  "slotMinutes": 60,
+  "capacity": 4,
+  "daysAhead": 7,
+  "minLeadMinutes": 60,
+  "reminderHoursBefore": 3,
+  "services": [
+    { "id": "trial", "name": { "en": "Free trial workout", "hi": "फ्री ट्रायल वर्कआउट" } },
+    { "id": "pt", "name": { "en": "Personal training intro", "hi": "पर्सनल ट्रेनिंग परिचय" } },
+    { "id": "zumba", "name": { "en": "Zumba class", "hi": "ज़ुम्बा क्लास" } },
+    { "id": "body", "name": { "en": "Body analysis", "hi": "बॉडी एनालिसिस" } }
+  ],
+  "prices": [
+    { "name": { "en": "Monthly", "hi": "मासिक" }, "price": "₹1,500" },
+    { "name": { "en": "3 months", "hi": "3 महीने" }, "price": "₹4,000" },
+    { "name": { "en": "12 months", "hi": "12 महीने" }, "price": "₹12,000" },
+    { "name": { "en": "Personal training", "hi": "पर्सनल ट्रेनिंग" }, "price": "₹6,000 a month" }
+  ],
+  "faqs": [
+    { "keywords": ["ladies", "women", "female", "लेडीज़"], "q": "Is there a ladies batch?", "a": { "en": "Yes, there is a ladies-only batch every day from 11 AM to 1 PM.", "hi": "हाँ, हर दिन सुबह 11 से दोपहर 1 तक लेडीज़ बैच है।" } },
+    { "keywords": ["locker", "shower", "लॉकर"], "q": "Are there lockers and showers?", "a": { "en": "Yes, lockers and showers are free for members.", "hi": "हाँ, मेंबर्स के लिए लॉकर और शावर फ्री हैं।" } }
+  ],
+  "words": {
+    "en": { "book": "Book free trial", "prices": "Membership fees", "pickService": "What would you like to book?", "askName": "Please type your name.", "visit": "gym session", "pricesHead": "Membership fees:", "pricesTail": "Your first trial workout is free.", "place": "gym" },
+    "hi": { "book": "फ्री ट्रायल बुक करें", "prices": "मेंबरशिप फीस", "pickService": "क्या बुक करना है?", "askName": "कृपया अपना नाम लिखें।", "visit": "जिम सेशन", "pricesHead": "मेंबरशिप फीस:", "pricesTail": "पहला ट्रायल वर्कआउट फ्री है।", "place": "जिम" }
+  }
+}

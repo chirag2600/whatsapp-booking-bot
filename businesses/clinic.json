@@ -1,0 +1,66 @@
+{
+  "id": "clinic",
+  "kind": "clinic",
+  "name": "Smile Demo Dental Clinic",
+  "phoneNumberId": "",
+  "ownerPhone": "",
+  "utcOffset": "+05:30",
+  "address": {
+    "en": "1st floor, Sample Complex, Main Road, Nagpur (sample address)",
+    "hi": "पहली मंज़िल, सैंपल कॉम्प्लेक्स, मेन रोड, नागपुर (सैंपल पता)"
+  },
+  "mapsUrl": "https://maps.google.com/?q=Nagpur",
+  "hoursText": {
+    "en": "Mon to Sat: 10 AM to 2 PM and 5 PM to 9 PM\nSunday: 10 AM to 1 PM",
+    "hi": "सोम से शनि: सुबह 10 से दोपहर 2 और शाम 5 से रात 9\nरविवार: सुबह 10 से दोपहर 1"
+  },
+  "openingHours": {
+    "mon": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "tue": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "wed": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "thu": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "fri": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "sat": [["10:00", "14:00"], ["17:00", "21:00"]],
+    "sun": [["10:00", "13:00"]]
+  },
+  "slotMinutes": 30,
+  "capacity": 1,
+  "daysAhead": 7,
+  "minLeadMinutes": 30,
+  "reminderHoursBefore": 3,
+  "services": [
+    { "id": "checkup", "name": { "en": "Check-up", "hi": "जाँच" }, "price": "₹300" },
+    { "id": "cleaning", "name": { "en": "Cleaning", "hi": "सफ़ाई" }, "price": "₹800" },
+    { "id": "pain", "name": { "en": "Tooth pain", "hi": "दाँत दर्द" } },
+    { "id": "rootcanal", "name": { "en": "Root canal consult", "hi": "रूट कैनाल परामर्श" }, "price": "₹500" },
+    { "id": "braces", "name": { "en": "Braces consult", "hi": "ब्रेसेस परामर्श" }, "price": "₹500" }
+  ],
+  "prices": [
+    { "name": { "en": "Check-up", "hi": "जाँच" }, "price": "₹300" },
+    { "name": { "en": "Cleaning", "hi": "सफ़ाई" }, "price": "₹800" },
+    { "name": { "en": "Root canal consult", "hi": "रूट कैनाल परामर्श" }, "price": "₹500" },
+    { "name": { "en": "Braces consult", "hi": "ब्रेसेस परामर्श" }, "price": "₹500" }
+  ],
+  "faqs": [
+    {
+      "keywords": ["parking", "park", "पार्किंग"],
+      "q": "Is there parking?",
+      "a": { "en": "Yes, two-wheeler and car parking is available in front of the building.", "hi": "हाँ, बिल्डिंग के सामने टू-व्हीलर और कार पार्किंग है।" }
+    },
+    {
+      "keywords": ["upi", "card", "payment", "pay", "gpay", "paytm", "भुगतान"],
+      "q": "How can I pay?",
+      "a": { "en": "We take cash, UPI and cards at the clinic.", "hi": "क्लिनिक पर कैश, UPI और कार्ड चलता है।" }
+    },
+    {
+      "keywords": ["kids", "child", "children", "baby", "बच्चे", "bacche"],
+      "q": "Do you see children?",
+      "a": { "en": "Yes, the doctor sees children from 3 years and up.", "hi": "हाँ, डॉक्टर 3 साल और उससे बड़े बच्चों को देखते हैं।" }
+    }
+  ],
+  "urgentServiceId": "pain",
+  "words": {
+    "en": { "book": "Book appointment", "prices": "Fees", "pickService": "Which treatment is the visit for?", "askName": "Please type the patient's name.", "visit": "dental visit", "pricesHead": "Consultation fees:", "pricesTail": "Treatment cost is shared after the check-up.", "place": "clinic" },
+    "hi": { "book": "अपॉइंटमेंट बुक करें", "prices": "फीस", "pickService": "किस इलाज के लिए आना है?", "askName": "कृपया मरीज़ का नाम लिखें।", "visit": "डेंटल विज़िट", "pricesHead": "परामर्श फीस:", "pricesTail": "इलाज का खर्च जाँच के बाद बताया जाता है।", "place": "क्लिनिक" }
+  }
+}

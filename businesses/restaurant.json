@@ -1,0 +1,42 @@
+{
+  "id": "restaurant",
+  "kind": "restaurant",
+  "name": "Saffron Demo Family Restaurant",
+  "phoneNumberId": "",
+  "ownerPhone": "",
+  "utcOffset": "+05:30",
+  "address": { "en": "Sample Square, Civil Lines, Nagpur (sample address)", "hi": "सैंपल स्क्वेयर, सिविल लाइन्स, नागपुर (सैंपल पता)" },
+  "mapsUrl": "https://maps.google.com/?q=Civil+Lines+Nagpur",
+  "hoursText": { "en": "Every day: 12 PM to 3:30 PM and 7 PM to 11:30 PM", "hi": "हर दिन: दोपहर 12 से 3:30 और शाम 7 से रात 11:30" },
+  "openingHours": {
+    "mon": [["12:00", "15:30"], ["19:00", "23:30"]], "tue": [["12:00", "15:30"], ["19:00", "23:30"]],
+    "wed": [["12:00", "15:30"], ["19:00", "23:30"]], "thu": [["12:00", "15:30"], ["19:00", "23:30"]],
+    "fri": [["12:00", "15:30"], ["19:00", "23:30"]], "sat": [["12:00", "15:30"], ["19:00", "23:30"]],
+    "sun": [["12:00", "15:30"], ["19:00", "23:30"]]
+  },
+  "slotMinutes": 60,
+  "capacity": 6,
+  "daysAhead": 7,
+  "minLeadMinutes": 30,
+  "reminderHoursBefore": 2,
+  "services": [
+    { "id": "t2", "name": { "en": "Table for 2", "hi": "2 लोगों की टेबल" } },
+    { "id": "t4", "name": { "en": "Table for 4", "hi": "4 लोगों की टेबल" } },
+    { "id": "t6", "name": { "en": "Table for 6", "hi": "6 लोगों की टेबल" } },
+    { "id": "party", "name": { "en": "Party, 10 or more", "hi": "पार्टी, 10 या ज़्यादा" } }
+  ],
+  "prices": [
+    { "name": { "en": "Veg thali", "hi": "वेज थाली" }, "price": "₹249" },
+    { "name": { "en": "Paneer tikka", "hi": "पनीर टिक्का" }, "price": "₹289" },
+    { "name": { "en": "Dal makhani", "hi": "दाल मखनी" }, "price": "₹219" },
+    { "name": { "en": "Chicken biryani", "hi": "चिकन बिरयानी" }, "price": "₹329" }
+  ],
+  "faqs": [
+    { "keywords": ["jain", "जैन"], "q": "Do you make Jain food?", "a": { "en": "Yes, most dishes can be made Jain. Please tell the waiter when you order.", "hi": "हाँ, ज़्यादातर डिश जैन बन सकती हैं। ऑर्डर करते समय वेटर को बताइए।" } },
+    { "keywords": ["delivery", "zomato", "swiggy", "home", "डिलीवरी"], "q": "Do you deliver?", "a": { "en": "Yes, we deliver through Zomato and Swiggy.", "hi": "हाँ, Zomato और Swiggy से डिलीवरी होती है।" } }
+  ],
+  "words": {
+    "en": { "book": "Book a table", "prices": "Menu and prices", "pickService": "How many people?", "askName": "Please type the name for the booking.", "visit": "table booking", "pricesHead": "Popular dishes:", "pricesTail": "Tell me if you need Jain food.", "place": "restaurant" },
+    "hi": { "book": "टेबल बुक करें", "prices": "मेन्यू और रेट", "pickService": "कितने लोग होंगे?", "askName": "कृपया बुकिंग के लिए नाम लिखें।", "visit": "टेबल बुकिंग", "pricesHead": "लोकप्रिय डिश:", "pricesTail": "जैन खाना चाहिए तो बताइए।", "place": "रेस्टोरेंट" }
+  }
+}

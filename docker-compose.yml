@@ -1,0 +1,28 @@
+# Self-hosted setup: the booking bot and n8n side by side.
+# n8n reaches the bot at http://bot:3000 (the default in the workflows' Settings node).
+# Put both behind HTTPS (for example Caddy or a Cloudflare tunnel) before pointing Meta at n8n.
+services:
+  bot:
+    build: .
+    env_file: .env
+    volumes:
+      - bot-data:/data
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - WEBHOOK_URL=${N8N_PUBLIC_URL:-http://localhost:5678/}
+    volumes:
+      - n8n-data:/home/node/.n8n
+    ports:
+      - "5678:5678"
+    restart: unless-stopped
+
+volumes:
+  bot-data:
+  n8n-data:

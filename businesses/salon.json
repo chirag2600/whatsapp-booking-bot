@@ -1,0 +1,42 @@
+{
+  "id": "salon",
+  "kind": "salon",
+  "name": "Glow Demo Salon",
+  "phoneNumberId": "",
+  "ownerPhone": "",
+  "utcOffset": "+05:30",
+  "address": { "en": "Shop 4, Sample Plaza, Dharampeth, Nagpur (sample address)", "hi": "दुकान 4, सैंपल प्लाज़ा, धरमपेठ, नागपुर (सैंपल पता)" },
+  "mapsUrl": "https://maps.google.com/?q=Dharampeth+Nagpur",
+  "hoursText": { "en": "Every day: 10 AM to 9 PM", "hi": "हर दिन: सुबह 10 से रात 9" },
+  "openingHours": {
+    "mon": [["10:00", "21:00"]], "tue": [["10:00", "21:00"]], "wed": [["10:00", "21:00"]], "thu": [["10:00", "21:00"]],
+    "fri": [["10:00", "21:00"]], "sat": [["10:00", "21:00"]], "sun": [["10:00", "21:00"]]
+  },
+  "slotMinutes": 60,
+  "capacity": 2,
+  "daysAhead": 7,
+  "minLeadMinutes": 30,
+  "reminderHoursBefore": 3,
+  "services": [
+    { "id": "haircut", "name": { "en": "Haircut", "hi": "हेयरकट" }, "price": "from ₹300" },
+    { "id": "spa", "name": { "en": "Hair spa", "hi": "हेयर स्पा" }, "price": "from ₹800" },
+    { "id": "facial", "name": { "en": "Facial", "hi": "फेशियल" }, "price": "from ₹1,200" },
+    { "id": "manipedi", "name": { "en": "Manicure and pedicure", "hi": "मैनीक्योर-पेडीक्योर" }, "price": "from ₹900" },
+    { "id": "bridal", "name": { "en": "Bridal makeup trial", "hi": "ब्राइडल मेकअप ट्रायल" }, "price": "₹2,500" }
+  ],
+  "prices": [
+    { "name": { "en": "Haircut", "hi": "हेयरकट" }, "price": "from ₹300" },
+    { "name": { "en": "Hair spa", "hi": "हेयर स्पा" }, "price": "from ₹800" },
+    { "name": { "en": "Facial", "hi": "फेशियल" }, "price": "from ₹1,200" },
+    { "name": { "en": "Manicure and pedicure", "hi": "मैनीक्योर और पेडीक्योर" }, "price": "from ₹900" },
+    { "name": { "en": "Bridal makeup trial", "hi": "ब्राइडल मेकअप ट्रायल" }, "price": "₹2,500" }
+  ],
+  "faqs": [
+    { "keywords": ["men", "gents", "male", "जेंट्स"], "q": "Do you do men's haircuts?", "a": { "en": "Yes, we do haircuts and grooming for men too.", "hi": "हाँ, पुरुषों के हेयरकट और ग्रूमिंग भी करते हैं।" } },
+    { "keywords": ["upi", "card", "payment", "pay", "gpay"], "q": "How can I pay?", "a": { "en": "Cash, UPI and cards are all fine.", "hi": "कैश, UPI और कार्ड सब चलता है।" } }
+  ],
+  "words": {
+    "en": { "book": "Book a service", "prices": "Prices", "pickService": "Which service would you like?", "askName": "Please type your name.", "visit": "salon appointment", "pricesHead": "Our prices:", "pricesTail": "Final price depends on hair length and products.", "place": "salon" },
+    "hi": { "book": "सर्विस बुक करें", "prices": "रेट", "pickService": "कौन सी सर्विस चाहिए?", "askName": "कृपया अपना नाम लिखें।", "visit": "सैलून अपॉइंटमेंट", "pricesHead": "हमारे रेट:", "pricesTail": "आख़िरी कीमत बालों की लंबाई और प्रोडक्ट पर निर्भर है।", "place": "सैलून" }
+  }
+}
