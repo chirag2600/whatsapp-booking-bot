@@ -55,6 +55,15 @@ export class Store {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS bookings_slot ON bookings (business_id, start_utc, status);
+      CREATE TABLE IF NOT EXISTS history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        business_id TEXT NOT NULL,
+        wa_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS history_customer ON history (business_id, wa_id, at);
     `);
   }
 
@@ -64,6 +73,26 @@ export class Store {
       .prepare('INSERT OR IGNORE INTO processed_messages (message_id, at) VALUES (?, ?)')
       .run(messageId, now.toISOString());
     return Number(r.changes) === 0;
+  }
+
+  /** Adds one line of conversation memory (the customer's text or the bot's reply). */
+  remember(businessId: string, waId: string, role: 'user' | 'assistant', content: string, now: Date): void {
+    this.db
+      .prepare('INSERT INTO history (business_id, wa_id, role, content, at) VALUES (?, ?, ?, ?, ?)')
+      .run(businessId, waId, role, Array.from(content).slice(0, 1000).join(''), now.toISOString());
+  }
+
+  /**
+   * The last few lines of conversation within a time window, oldest first. WhatsApp itself treats
+   * 24 hours as one conversation, so older lines are left out of the prompt and deleted.
+   */
+  recall(businessId: string, waId: string, now: Date, limit = 12, windowHours = 24): { role: 'user' | 'assistant'; content: string }[] {
+    const since = new Date(now.getTime() - windowHours * 3_600_000).toISOString();
+    this.db.prepare('DELETE FROM history WHERE at < ?').run(since);
+    const rows = this.db
+      .prepare('SELECT role, content FROM history WHERE business_id = ? AND wa_id = ? AND at >= ? ORDER BY id DESC LIMIT ?')
+      .all(businessId, waId, since, limit) as Row[];
+    return rows.reverse().map((r) => ({ role: r.role as 'user' | 'assistant', content: String(r.content) }));
   }
 
   getCustomer(businessId: string, waId: string): Customer {

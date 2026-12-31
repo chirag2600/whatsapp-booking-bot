@@ -76,7 +76,7 @@ Set `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSA
 
 ## 7. Optional: an LLM for free-text questions
 
-Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for any OpenAI-compatible API (examples in `.env.example`). A small, fast model is enough, because it only reads what the customer wants. Without it, the keyword rules handle the common questions.
+Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for any OpenAI-compatible API with function calling (examples in `.env.example`). Typed messages then go to the agent, which checks availability, prepares bookings and answers from the business's documents in `businesses/docs/<id>/`. Add your own policies and FAQs there as Markdown. A small, fast model is usually enough; run `npm run eval -- --live` to see how a model does before you switch. Without an LLM, the keyword rules handle the common questions. How the agent works is in [agent.md](agent.md).
 
 ## 8. Try it
 

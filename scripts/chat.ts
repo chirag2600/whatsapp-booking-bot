@@ -1,19 +1,41 @@
 // Chat with the bot in your terminal, as a customer, without any WhatsApp account.
 //   npm run chat              (clinic)
 //   npm run chat -- salon     (or gym, restaurant)
+//   npm run chat -- clinic --trace   (prints each agent step: tool calls and their results)
+// With LLM_API_KEY set, typed messages go to the tool-calling agent; without it, keyword rules answer.
 // Type a message, or the number of a button or list row. "/quit" ends.
 import { createInterface } from 'node:readline';
 import { Bot } from '../src/bot.ts';
 import { loadBusinesses, loadConfig } from '../src/config.ts';
+import { buildAgent } from '../src/agent/setup.ts';
 import { OpenAICompatibleModel } from '../src/llm.ts';
 import { Store } from '../src/store.ts';
 import type { Out } from '../src/types.ts';
 
 const cfg = loadConfig();
-const kind = process.argv[2] ?? cfg.defaultBusiness;
-const bot = new Bot(new Store(':memory:'), loadBusinesses({ ...cfg, defaultBusiness: kind }), kind, {
-  model: cfg.llm ? new OpenAICompatibleModel(cfg.llm) : undefined,
-  log: (m, x) => console.error(`  [${m}]`, x ?? ''),
+const args = process.argv.slice(2);
+const trace = args.includes('--trace');
+const kind = args.find((a) => !a.startsWith('--')) ?? cfg.defaultBusiness;
+const businesses = loadBusinesses({ ...cfg, defaultBusiness: kind });
+const log = (m: string, x?: Record<string, unknown>) => console.error(`  [${m}]`, x ? JSON.stringify(x) : '');
+const agent = buildAgent(cfg, businesses, log, undefined, {
+  onResult: (r) => {
+    if (!trace) return;
+    for (const s of r.trace) {
+      if (s.type === 'model') console.error(`  · model (${s.ms} ms)${s.tools.length ? ` → ${s.tools.join(', ')}` : ''}`);
+      if (s.type === 'tool') console.error(`  · ${s.name}(${JSON.stringify(s.args)}) = ${JSON.stringify(s.result).slice(0, 300)}`);
+      if (s.type === 'guard') console.error(`  · guard: ${s.problem}`);
+    }
+    console.error(r.ok ? `  · done in ${r.steps} steps${r.citations.length ? `, sources ${r.citations.join(', ')}` : ''}` : `  · fell back to rules: ${r.reason}`);
+  },
+});
+const bot = new Bot(new Store(':memory:'), businesses, kind, {
+  agent,
+  model: cfg.llm && !agent ? new OpenAICompatibleModel(cfg.llm) : undefined,
+  log: (m, x) => {
+    if (m === 'agent_turn' && !trace) return;
+    log(m, x);
+  },
 });
 
 let options: string[] = [];
@@ -42,6 +64,7 @@ const send = async (text: string) => {
   }
 };
 
+console.log(agent ? `Agent mode with ${agent.model.name}.` : 'Keyword rules only (set LLM_API_KEY for the agent).');
 console.log(`Chatting with the ${kind} demo. Type "hi" to start, "/remind" to send due reminders, "/quit" to stop.`);
 const rl = createInterface({ input: process.stdin, terminal: false });
 process.stdout.write('\n🙂 ');

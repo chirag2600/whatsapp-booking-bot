@@ -1,5 +1,7 @@
 import { T, hasDevanagari } from './i18n.ts';
 import { ruleIntent, type Intent } from './intents.ts';
+import { cleanName } from './names.ts';
+import type { Agent } from './agent/agent.ts';
 import type { IntentModel } from './llm.ts';
 import { freeSlots, isFree, openDays } from './slots.ts';
 import type { Store } from './store.ts';
@@ -7,7 +9,8 @@ import { addDays, clock, dayLabel, localDate, when } from './time.ts';
 import type { Booking, Business, Customer, Inbound, Lang, Out, Outgoing } from './types.ts';
 
 export interface BotOptions {
-  model?: IntentModel; // optional LLM for messages the keyword rules don't understand
+  agent?: Agent; // tool-calling agent for typed messages; wins over model when both are set
+  model?: IntentModel; // older mode: an LLM that only classifies messages the keyword rules don't understand
   now?: () => Date;
   reminderTemplate?: string;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
@@ -25,6 +28,36 @@ interface Ctx {
 
 const MAX_ROWS = 10; // WhatsApp list messages allow 10 rows
 const NAME_BREAKOUTS = new Set(['greet', 'cancel', 'hours', 'prices', 'location', 'mine', 'lang_en', 'lang_hi']);
+const YES = new Set(['yes', 'y', 'ok', 'okay', 'confirm', 'sure', 'done', 'haan', 'han', 'haa', 'ha', 'ji', 'theek', 'thik', 'हाँ', 'हां', 'जी', 'ठीक']);
+const NO = new Set(['no', 'not', 'nahi', 'nahin', 'nai', 'mat', 'cancel', 'wait', 'नहीं', 'मत']);
+
+/** "yes", "haan ji", "ok book it": a short reply that starts with a yes and has no no in it. */
+function isYes(text: string): boolean {
+  const w = text.toLowerCase().split(/[\s,.!]+/).filter(Boolean);
+  return w.length > 0 && w.length <= 4 && YES.has(w[0]) && !w.some((x) => NO.has(x));
+}
+
+/** Simple messages the keyword rules answer well; everything else goes to the agent when one is set. */
+function rulesAreEnough(intent: Intent, text: string): boolean {
+  const n = text.trim().split(/\s+/).length;
+  if (['lang_en', 'lang_hi', 'thanks'].includes(intent.name)) return true;
+  if (intent.name === 'greet' && n <= 3) return true;
+  if (['hours', 'prices', 'location'].includes(intent.name) && n <= 4) return true;
+  if (intent.name === 'book' && n <= 2 && !intent.serviceId && !intent.day) return true;
+  return false;
+}
+
+/** One line of memory for what the bot sent, including the options it offered. */
+function summarize(out: Out[]): string {
+  return out
+    .map((o) => {
+      if (o.kind === 'text') return o.text;
+      if (o.kind === 'template') return o.bodyParams.join(' ');
+      const opts = o.kind === 'buttons' ? o.buttons.map((b) => b.title) : o.rows.map((r) => r.title);
+      return `${o.body} [options: ${opts.join(', ')}]`;
+    })
+    .join('\n');
+}
 
 /**
  * The conversation engine. It takes one parsed WhatsApp message and returns the messages to send
@@ -73,6 +106,11 @@ export class Bot {
     else if (m.kind === 'text' && m.text?.trim()) await this.onText(ctx, m.text.trim());
     else ctx.out.push({ kind: 'text', text: this.t(ctx).nonText }, this.menuMsg(ctx));
 
+    if (this.opts.agent) {
+      const said = m.kind === 'choice' ? `[tapped ${m.choiceId}]` : m.text?.trim();
+      if (said) this.store.remember(biz.id, c.waId, 'user', said, now);
+      if (ctx.out.length) this.store.remember(biz.id, c.waId, 'assistant', summarize(ctx.out), now);
+    }
     c.isNew = false;
     this.store.saveCustomer(c, now);
     return [...ctx.out.map((message) => ({ to: m.from, phoneNumberId: m.phoneNumberId ?? biz.phoneNumberId, message })), ...ctx.alerts];
@@ -388,8 +426,16 @@ export class Bot {
     const picked = this.pickFromOpenList(ctx, text);
     if (picked) return this.onChoice(ctx, picked);
 
+    // "yes" / "haan" while a confirmation is showing counts as tapping Confirm.
+    if (s.step === 'confirm' && isYes(text))
+      return this.onChoice(ctx, s.rescheduleId ? 'rs:ok' : 'ok:book');
+
+    if (this.opts.agent && !rulesAreEnough(rules, text)) {
+      if (await this.runAgent(ctx, text)) return;
+    }
+
     let intent = rules;
-    const model = this.opts.model;
+    const model = this.opts.agent ? undefined : this.opts.model;
     if (model && (rules.name === 'unknown' || (rules.name === 'greet' && text.split(/\s+/).length > 3))) {
       try {
         intent = await model.classify(text, ctx.biz, ctx.c.lang, localDate(ctx.now, ctx.biz));
@@ -398,6 +444,87 @@ export class Bot {
       }
     }
     return this.onIntent(ctx, intent, text);
+  }
+
+  /**
+   * Hands a typed message to the agent and turns what it decided into WhatsApp messages. Returns
+   * false when the agent failed, so the caller answers with the keyword rules instead.
+   */
+  private async runAgent(ctx: Ctx, text: string): Promise<boolean> {
+    const agent = this.opts.agent!;
+    const t = this.t(ctx);
+    const r = await agent.run({
+      biz: ctx.biz,
+      store: this.store,
+      waId: ctx.c.waId,
+      now: ctx.now,
+      text,
+      lang: ctx.c.lang,
+      session: ctx.c.session,
+      customerName: ctx.c.name,
+      profileName: ctx.m.profileName,
+      history: this.store.recall(ctx.biz.id, ctx.c.waId, ctx.now),
+    });
+    this.opts.log?.(r.ok ? 'agent_turn' : 'agent_fallback', {
+      steps: r.steps,
+      tools: r.trace.filter((x) => x.type === 'tool').map((x) => (x as { name: string }).name),
+      ...(r.ok ? { citations: r.citations, pending: r.pending?.kind } : { reason: r.reason }),
+    });
+    if (!r.ok) return false;
+
+    if (r.handoff) {
+      ctx.c.session = { step: 'idle' };
+      ctx.out.push({ kind: 'text', text: t.staff(this.w(ctx).place) });
+      this.ownerAlert(ctx, (o) => o.ownerStaff(ctx.c.waId, Array.from(`${text} (${r.handoff})`).slice(0, 300).join('')));
+      return true;
+    }
+
+    const p = r.pending;
+    if (p?.kind === 'book') {
+      ctx.c.session = { step: 'confirm', serviceId: p.serviceId, slot: p.startUtc, name: p.name, day: localDate(new Date(p.startUtc), ctx.biz) };
+      if (r.reply) ctx.out.push({ kind: 'text', text: r.reply });
+      this.askConfirm(ctx);
+      return true;
+    }
+    if (p?.kind === 'reschedule') {
+      const b = this.ownBooking(ctx, p.bookingId);
+      if (!b) return false;
+      ctx.c.session = { step: 'confirm', serviceId: b.serviceId, slot: p.newStartUtc, rescheduleId: b.id, day: localDate(new Date(p.newStartUtc), ctx.biz) };
+      if (r.reply) ctx.out.push({ kind: 'text', text: r.reply });
+      ctx.out.push({
+        kind: 'buttons',
+        body: t.rescheduleConfirm(this.svcName(ctx, b.serviceId), when(b.startUtc, ctx.biz, ctx.c.lang, ctx.now), when(p.newStartUtc, ctx.biz, ctx.c.lang, ctx.now)),
+        buttons: [{ id: 'rs:ok', title: t.yes }, { id: 'ok:no', title: t.keep }],
+      });
+      return true;
+    }
+    if (p?.kind === 'cancel') {
+      const b = this.ownBooking(ctx, p.bookingId);
+      if (!b) return false;
+      ctx.c.session = { step: 'idle' };
+      if (r.reply) ctx.out.push({ kind: 'text', text: r.reply });
+      ctx.out.push({
+        kind: 'buttons',
+        body: t.bookingActions(this.svcName(ctx, b.serviceId), when(b.startUtc, ctx.biz, ctx.c.lang, ctx.now)),
+        buttons: [{ id: `cancel:${b.id}`, title: t.cancelBooking }, { id: 'menu', title: t.keep }],
+      });
+      return true;
+    }
+    if (r.availability) {
+      // Times the agent talked about become tappable rows, built from the tool result, not the model's text.
+      const a = r.availability;
+      ctx.c.session = { step: 'slot', serviceId: a.serviceId, day: a.date, rescheduleId: ctx.c.session.rescheduleId };
+      ctx.out.push({
+        kind: 'list',
+        body: Array.from(r.reply || t.pickSlot(dayLabel(a.date, ctx.biz, ctx.c.lang, ctx.now))).slice(0, 1000).join(''),
+        button: t.slotButton,
+        rows: a.slots.slice(0, MAX_ROWS).map((iso) => ({ id: `slot:${iso}`, title: clock(new Date(iso), ctx.biz) })),
+      });
+      return true;
+    }
+    if (!r.reply) return false;
+    ctx.out.push({ kind: 'text', text: r.reply });
+    return true;
   }
 
   private pickFromOpenList(ctx: Ctx, text: string): string | null {
@@ -478,10 +605,4 @@ export class Bot {
   }
 }
 
-/** A usable booking name, or undefined. Letters required; trimmed to 40 characters. */
-export function cleanName(raw?: string): string | undefined {
-  if (!raw) return undefined;
-  const n = Array.from(raw.replace(/\s+/g, ' ').trim()).slice(0, 40).join('');
-  if (n.length < 2 || !/\p{L}/u.test(n) || /https?:|www\.|[<>{}]/i.test(n)) return undefined;
-  return n;
-}
+export { cleanName } from './names.ts';

@@ -1,5 +1,6 @@
 import { Bot } from './bot.ts';
 import { loadBusinesses, loadConfig } from './config.ts';
+import { buildAgent } from './agent/setup.ts';
 import { OpenAICompatibleModel } from './llm.ts';
 import { createApp } from './server.ts';
 import { Store } from './store.ts';
@@ -9,8 +10,10 @@ const log = (msg: string, extra: Record<string, unknown> = {}) =>
 
 const cfg = loadConfig();
 const businesses = loadBusinesses(cfg);
+const agent = buildAgent(cfg, businesses, log);
 const bot = new Bot(new Store(cfg.dbPath), businesses, cfg.defaultBusiness, {
-  model: cfg.llm ? new OpenAICompatibleModel(cfg.llm) : undefined,
+  agent,
+  model: cfg.llm && !agent ? new OpenAICompatibleModel(cfg.llm) : undefined,
   reminderTemplate: cfg.reminderTemplate,
   log,
 });
@@ -21,7 +24,7 @@ app.server.listen(cfg.port, () => {
     port: cfg.port,
     businesses: businesses.map((b) => b.id),
     default: cfg.defaultBusiness,
-    llm: cfg.llm ? cfg.llm.model : 'off (keyword rules only)',
+    llm: cfg.llm ? `${cfg.llm.model} (${agent ? 'agent with tools' : 'intent only'})` : 'off (keyword rules only)',
     sendsDirectly: !!cfg.whatsappToken,
     n8nApi: !!cfg.apiKey,
   });

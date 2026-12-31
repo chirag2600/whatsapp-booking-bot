@@ -20,6 +20,10 @@ export interface Config {
   reminderTemplate: string;
   reminderEveryMinutes: number; // built-in reminder loop; 0 when n8n schedules reminders
   llm?: { baseUrl: string; apiKey: string; model: string };
+  llmMode: 'agent' | 'classify'; // agent: tool calling for typed messages; classify: the older intent-only mode
+  docsDir: string; // businesses/docs/<business id>/*.md
+  embeddingsModel?: string; // turns on hybrid (keyword + vector) search, same provider as the LLM
+  agentMaxSteps: number;
 }
 
 const opt = (v?: string) => (v && v.trim() ? v.trim() : undefined);
@@ -45,6 +49,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     llm: llmKey
       ? { baseUrl: env.LLM_BASE_URL ?? 'https://api.openai.com/v1', apiKey: llmKey, model: env.LLM_MODEL ?? 'gpt-4o-mini' }
       : undefined,
+    llmMode: env.LLM_MODE === 'classify' ? 'classify' : 'agent',
+    docsDir: env.DOCS_DIR ?? join(env.BUSINESS_DIR ?? './businesses', 'docs'),
+    embeddingsModel: opt(env.EMBEDDINGS_MODEL),
+    agentMaxSteps: Number(env.AGENT_MAX_STEPS ?? 6),
   };
 }
 
